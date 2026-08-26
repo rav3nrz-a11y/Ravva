@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IP Info</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #0d0d0d;
+            color: #00ff00;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        #loader {
+            font-size: 1.5em;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+        #data-container {
+            display: none;
+            text-align: left;
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 5px;
+            border: 1px solid #00ff00;
+            max-width: 400px;
+        }
+        .label {
+            color: #888;
+            font-size: 0.8em;
+        }
+        .value {
+            color: #fff;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: block;
+        }
+        h1 {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loader">Loading...</div>
+    <div id="data-container">
+        <h1>Info Logged</h1>
+        <span class="label">Public IP:</span>
+        <span class="value" id="ip">...</span>
+
+        <span class="label">Location:</span>
+        <span class="value" id="location">...</span>
+
+        <span class="label">OS:</span>
+        <span class="value" id="os">...</span>
+
+        <span class="label">Browser:</span>
+        <span class="value" id="browser">...</span>
+
+        <span class="label">Screen Resolution:</span>
+        <span class="value" id="resolution">...</span>
+
+        <span class="label">Battery Level:</span>
+        <span class="value" id="battery">...</span>
+
+        <span class="label">Timezone:</span>
+        <span class="value" id="timezone">...</span>
+        
+        <button onclick="copyToClipboard()" style="margin-top:10px; background:#00ff00; border:none; padding:5px 10px; cursor:pointer;">Copy All Data</button>
+        <button onclick="window.close()" style="margin-top:10px; background:#333; color:white; border:none; padding:5px 10px; cursor:pointer;">Close</button>
+    </div>
+
+    <script>
+        // 1. Get User Agent for OS/Browser detection
+        const userAgent = navigator.userAgent;
+        
+        // 2. Get Screen Resolution
+        const resolution = `${screen.width}x${screen.height}`;
+
+        // 3. Get Timezone
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+        // 4. Get Battery (if supported)
+        let batteryLevel = "N/A";
+        if (navigator.getBattery) {
+            navigator.getBattery().then(battery => {
+                batteryLevel = Math.round(battery.level * 100) + "%";
+                document.getElementById('battery').innerText = batteryLevel;
+            });
+        }
+
+        // 5. Fetch IP and Geo Data from ipapi.co (Free, no key needed for basic use)
+        fetch('https://ipapi.co/json/')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('ip').innerText = data.ip;
+                document.getElementById('location').innerText = `${data.city}, ${data.region}, ${data.country_name}`;
+                document.getElementById('timezone').innerText = timezone;
+                
+                // Hide loader, show data
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('data-container').style.display = 'block';
+
+                // Auto-detect OS and Browser
+                detectOSAndBrowser(userAgent);
+
+            })
+            .catch(error => {
+                document.getElementById('loader').innerText = "Error loading data.";
+                console.error('Error:', error);
+            });
+
+        // Simple OS/Browser Detection Logic
+        function detectOSAndBrowser(ua) {
+            let os = "Unknown OS";
+            let browser = "Unknown Browser";
+
+            if (ua.indexOf("Android") !== -1) os = "Android";
+            else if (ua.indexOf("iPhone") !== -1 || ua.indexOf("iPad") !== -1) os = "iOS";
+            else if (ua.indexOf("Windows") !== -1) os = "Windows";
+            else if (ua.indexOf("Mac") !== -1) os = "macOS";
+            else if (ua.indexOf("Linux") !== -1) os = "Linux";
+
+            if (ua.indexOf("Chrome") !== -1 && ua.indexOf("Edg") === -1) browser = "Chrome";
+            else if (ua.indexOf("Firefox") !== -1) browser = "Firefox";
+            else if (ua.indexOf("Safari") !== -1 && ua.indexOf("Chrome") === -1) browser = "Safari";
+            else if (ua.indexOf("Edg") !== -1) browser = "Edge";
+            else if (ua.indexOf("Opera") !== -1 || ua.indexOf("OPR") !== -1) browser = "Opera";
+
+            document.getElementById('os').innerText = os;
+            document.getElementById('browser').innerText = browser;
+            document.getElementById('resolution').innerText = resolution;
+        }
+
+        // Copy all data to clipboard
+        function copyToClipboard() {
+            const ip = document.getElementById('ip').innerText;
+            const location = document.getElementById('location').innerText;
+            const os = document.getElementById('os').innerText;
+            const browser = document.getElementById('browser').innerText;
+            const resolution = document.getElementById('resolution').innerText;
+            const battery = document.getElementById('battery').innerText;
+            const tz = document.getElementById('timezone').innerText;
+
+            const text = `IP: ${ip}\nLocation: ${location}\nOS: ${os}\nBrowser: ${browser}\nResolution: ${resolution}\nBattery: ${battery}\nTimezone: ${tz}`;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Data copied to clipboard!");
+            });
+        }
+    </script>
+</body>
+</html>
+
+// Detect if Brave Browser
+if (window.brave) {
+    document.getElementById('browser').innerText += " (Brave)";
+}
